@@ -297,3 +297,6 @@ body.veil .narr, body.veil .dots { opacity: 0; }
 .count { font-family: var(--serif); font-style: italic; font-size: 14px; letter-spacing: .12em; color: var(--gold); min-height: 1.4em; font-variant-numeric: tabular-nums; opacity: .9; }
 
 #memory:not(.on), #letter-wrap:not(.on), #poster-modal:not(.on) { pointer-events: none; }
+
+.hangstar.fly { transition: transform .9s var(--ease), opacity .8s; }
+.hangstar.fly svg { animation: none; }

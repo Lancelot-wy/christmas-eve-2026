@@ -225,7 +225,7 @@ window.Tree = (function () {
     const d = drag; drag = null; if (cancel || d.moved) return;
     const b = cv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
     if (phase === 'stars') {
-      let best = null, bd = 46; stars.forEach((s, i) => { const k = Math.hypot(mx - s.x, my - s.y); if (!s.on && k < bd) { bd = k; best = i; } });
+      let best = null, bd = 1e9; stars.forEach((s, i) => { const k = Math.hypot(mx - s.x, my - s.y); if (!s.on && k < bd) { bd = k; best = i; } });
       if (best != null) { stars[best].on = true; const p = page(stars[best].x, stars[best].y); cb.star && cb.star(best, p.x, p.y, stars.every(s => s.on)); }
       return;
     }
@@ -235,6 +235,7 @@ window.Tree = (function () {
     for (const q of orns) { if (q.pop < .7) continue; const k = Math.hypot(mx - q.sx, my - q.hy), lim = Math.max(30, q.hr * 1.7); if (k < lim && k + (q.sz > 0 ? 18 : 0) < hd) { hd = k + (q.sz > 0 ? 18 : 0); hit = q; } }
     for (const q of ring) { if (q.fly < .9) continue; const k = Math.hypot(mx - q.sx, my - q.hy), lim = Math.max(30, q.hr * 1.5); if (k < lim && k + (q.sz > 0 ? 18 : -6) < hd) { hd = k + (q.sz > 0 ? 18 : -6); hit = q; } }
     if (hit) { hit.pulse = 1; const p = page(hit.sx, hit.hy); cb.orn && cb.orn(hit.id, p.x, p.y, hit.hr); }
+    else cb.any && cb.any(e.clientX, e.clientY);
   }
   addEventListener('pointerup', e => end(e, false));
   addEventListener('pointercancel', e => end(e, true));

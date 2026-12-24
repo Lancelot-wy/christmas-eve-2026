@@ -37,16 +37,17 @@
     return new Promise(resolve => {
       const ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ring.setAttribute('class', 'holdring'); ring.setAttribute('viewBox', '0 0 104 104');
       ring.innerHTML = '<circle cx="52" cy="52" r="46"/>'; body.appendChild(ring); const circ = ring.firstChild;
-      let st = null, raf = 0, pt = null;
+      let st = null, raf = 0, pt = null, acc = 0, fin = false;
+      setTimeout(() => { if (!fin) { cleanup(); resolve(pt || { x: innerWidth / 2, y: innerHeight * .62 }); } }, 30000);
       const tickF = now => {
-        const p = st == null ? 0 : Math.min(1, (now - st) / ms); circ.style.strokeDashoffset = 289 * (1 - p); Music.shimmer(st == null ? null : p);
+        const p = st == null ? 0 : Math.min(1, acc + (now - st) / ms); circ.style.strokeDashoffset = 289 * (1 - p); Music.shimmer(st == null ? null : p);
         if (st != null && Math.random() < .5) FX.spark(pt.x + (Math.random() - .5) * 70, pt.y + (Math.random() - .5) * 70, 1, 44);
         if (p >= 1) { cleanup(); resolve(pt); return; }
         if (st != null) raf = requestAnimationFrame(tickF);
       };
       const down = e => { if (e.target.closest('#music-btn')) return; Music.unlock(); pt = { x: e.clientX, y: e.clientY }; ring.style.transform = `translate(${pt.x}px,${pt.y}px)`; ring.classList.add('on'); st = performance.now(); raf = requestAnimationFrame(tickF); };
-      const up = () => { if (st == null) return; st = null; cancelAnimationFrame(raf); ring.classList.remove('on'); circ.style.strokeDashoffset = 289; Music.shimmer(null); };
-      function cleanup() { Music.shimmer(null); removeEventListener('pointerdown', down); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); ring.remove(); }
+      const up = () => { if (st == null) return; acc = Math.min(.9, acc + (performance.now() - st) / ms); st = null; cancelAnimationFrame(raf); ring.classList.remove('on'); circ.style.strokeDashoffset = 289; Music.shimmer(null); };
+      function cleanup() { fin = true; cancelAnimationFrame(raf); Music.shimmer(null); removeEventListener('pointerdown', down); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); ring.remove(); }
       addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     });
   }
@@ -65,10 +66,10 @@
 
     await new Promise(resolve => {
       let st = null, p = 0, raf = 0, pt = null, home = null, done = false;
-      const HOLD = 1500;
+      const HOLD = 1300;
       function loop(now) {
         if (done) return;
-        if (st != null) p = Math.min(1, (now - st) / HOLD); else p = Math.max(0, p - .05);
+        if (st != null) p = Math.min(1, (now - st) / HOLD); else p = Math.max(0, p - .004);
         const e = 1 - Math.pow(1 - p, 2);
         if (pt && home) flake.style.transform = `translate(${(pt.x - home.x) * e}px, ${(pt.y - home.y) * e}px) scale(${1 - .2 * e})`;
         ringC.style.strokeDashoffset = 326.7 * (1 - p); Music.shimmer(st != null ? p : null);
@@ -78,7 +79,7 @@
       }
       const down = e => { Music.unlock(); if (!home) { const b = flake.getBoundingClientRect(); home = { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }
         pt = { x: e.clientX, y: e.clientY }; st = performance.now() - p * HOLD; flake.classList.add('holding'); tip.textContent = '别松手…'; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); };
-      const up = () => { Music.unlock(); if (st == null || done) return; st = null; flake.classList.remove('holding'); tip.textContent = '按住屏幕，接住这片雪'; };
+      const up = () => { Music.unlock(); if (st == null || done) return; if (performance.now() - st - p * HOLD < 0) {} p += .2; st = null; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); flake.classList.remove('holding'); tip.textContent = '按住屏幕，接住这片雪'; };
       function finish() {
         done = true; el.removeEventListener('pointerdown', down); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
         Music.shimmer(null); vib(30); tip.classList.remove('on'); flake.classList.add('done');
@@ -115,8 +116,11 @@
         for (let i = 1; i <= n; i++) stamp(last.x + dx * i / n, last.y + dy * i / n); last = { x: e.clientX, y: e.clientY };
         const now = performance.now(); if (now - lastSnd > 120) { lastSnd = now; Music.wipe(); }
         const p = seen.size / (cols * rows); if (p > .08) txt.classList.add('off');
-        if (p > .36) { done = true; vib(20); wrap.classList.add('gone'); Music.arp(['G5', 'C6', 'E6'], .12, .12); setTimeout(res, 1300); setTimeout(() => wrap.remove(), 3500); }
+        if (p > .26) finish();
       };
+      const finish = () => { if (done) return; done = true; vib(20); wrap.classList.add('gone'); Music.arp(['G5', 'C6', 'E6'], .12, .12); setTimeout(res, 1300); setTimeout(() => wrap.remove(), 3500);
+      };
+      setTimeout(finish, 26000);
       cv.addEventListener('pointerdown', e => { Music.unlock(); last = { x: e.clientX, y: e.clientY }; c.globalCompositeOperation = 'destination-out'; stamp(e.clientX, e.clientY); });
       cv.addEventListener('pointermove', move); addEventListener('pointerup', () => { last = null; });
     });
@@ -151,9 +155,10 @@
         if (last == null) return; const a = A(e); let dl = a - last; if (dl > Math.PI) dl -= 6.283; if (dl < -Math.PI) dl += 6.283; last = a;
         ang += dl; acc += Math.abs(dl); dial.style.transform = `rotate(${ang}rad)`;
         while (acc > .62 && k < mel.length) { acc -= .62; Music.note(N[mel[k]] * 2, .2, 2.4); FX.spark(c0.x + (Math.random() - .5) * 90, c0.y - 40 - Math.random() * 60, 3, 44); vib(8); k++; }
-        if (k >= mel.length) { removeEventListener('pointerdown', d); removeEventListener('pointermove', m); removeEventListener('pointerup', u); res(); }
+        if (k >= mel.length) { clearInterval(auto); removeEventListener('pointerdown', d); removeEventListener('pointermove', m); removeEventListener('pointerup', u); res(); }
       };
       const u = () => { last = null; knob.classList.remove('turning'); };
+      const auto = setInterval(() => { if (Date.now() - t0 < 14000 || last != null) return; acc += .7; ang += .7; dial.style.transition = 'transform .5s'; dial.style.transform = `rotate(${ang}rad)`; c0 = c0 || (b => ({ x: b.left + b.width / 2, y: b.top + b.height / 2 }))(dial.getBoundingClientRect()); m({ clientX: c0.x + Math.cos(last = 0) * 50, clientY: c0.y }); last = null; }, 600), t0 = Date.now();
       addEventListener('pointerdown', d); addEventListener('pointermove', m); addEventListener('pointerup', u);
     });
     hint(null); knob.classList.add('wound'); knob.classList.remove('on'); FX.spark(innerWidth / 2, innerHeight * .8, 26, 44);
@@ -186,7 +191,7 @@
       if (k > 0) { mem.classList.add('swap'); Music.tap(); await sleep(520); setSlide(items[k], k, n); mem.classList.remove('swap'); Music.note([N.E5, N.G5, N.A5, N.C6][k % 4] * 2, .1, 2); }
       const dwell = (k === 0 ? 1500 : 700) + Array.from(items[k].cap).length * 45 + 2900;
       setTimeout(() => mem.classList.add('ready'), 2200);
-      await Promise.race([sleep(n > 1 || k < n - 1 ? dwell : 9000), new Promise(res => { tapRes = res; })]); tapRes = null;
+      await Promise.race([sleep(n > 1 || k < n - 1 ? dwell : 8000), new Promise(res => { tapRes = res; })]); tapRes = null;
     }
     const p = Tree.ornPos(originId) || { x, y, r }; aim(p.x, p.y, p.r);
     mem.classList.add('closing'); mem.classList.remove('open', 'ready'); Music.whoosh(false);
@@ -205,14 +210,19 @@
       const list = G.rounds[r];
       await narr(G.say.rounds[r]);
       Tree.addOrns(list, r); list.forEach((_, i) => setTimeout(() => Music.pop(), 150 + i * 280));
-      await sleep(1100); idleHint = r === 0 ? '点亮任意一盏灯 · 左右拖动可以转动圣诞树' : '再点亮一盏'; hint(idleHint);
-      const t = await new Promise(res => Tree.on('orn', (id, x, y, rad) => { if (busy) return; const item = list.find(p => p.id === id); if (item) res({ item, x, y, rad }); else replay(id, x, y, rad); }));
-      Tree.on('orn', null); idleHint = null;
+      await sleep(900); idleHint = r === 0 ? '点一下树上发光的小灯' : '再点亮一盏'; hint(idleHint);
+      const t = await new Promise(res => {
+        const pick = () => { if (busy) { setTimeout(pick, 1500); return; } const item = list[0], q = Tree.ornPos(item.id) || { x: innerWidth / 2, y: innerHeight / 2, r: 18 }; res({ item, x: q.x, y: q.y, rad: q.r }); };
+        const timer = setTimeout(pick, 11000);       // 一直没点，就自己亮起来
+        Tree.on('orn', (id, x, y, rad) => { if (busy) return; clearTimeout(timer); const item = list.find(p => p.id === id); if (item) res({ item, x, y, rad }); else pick(); });
+        Tree.on('any', () => { clearTimeout(timer); pick(); });   // 点在树的任何地方都算
+      });
+      Tree.on('orn', null); Tree.on('any', null); idleHint = null;
       const i0 = list.indexOf(t.item), ordered = list.slice(i0).concat(list.slice(0, i0));
       await playMemory(ordered, t.x, t.y, t.rad, t.item.id);
       // 这一层看完：树更亮一层，极光更浓一层
       Tree.level(r + 1); body.dataset.lv = r + 1; Music.gliss(8 + r * 3); const tp = Tree.topPos(); FX.spark(tp.x, tp.y + 60 + (2 - r) * 90, 26, 44);
-      await sleep(1700);
+      await sleep(900);
     }
     Tree.on('orn', replay);
   }
@@ -224,14 +234,18 @@
     const put = (x, y, sc) => { st.style.transform = `translate(${x}px,${y}px) scale(${sc || 1})`; };
     put(hx, hy); await narr(G.say.top); Tree.armTop(); st.classList.add('on'); Music.pop(); hint('把这颗星星，拖到树顶');
     const p = await new Promise(res => {
-      let on = false;
-      Tree.on('top', (x, y) => res({ x, y }));     // 直接点树顶也可以
-      st.addEventListener('pointerdown', e => { on = true; st.classList.add('drag'); st.setPointerCapture(e.pointerId); Music.tap(); });
-      st.addEventListener('pointermove', e => { if (!on) return; put(e.clientX, e.clientY, 1.15); if (Math.random() < .5) FX.spark(e.clientX, e.clientY, 1, 44); });
-      const up = e => { if (!on) return; on = false; st.classList.remove('drag'); const t = Tree.topPos();
-        if (Math.hypot(e.clientX - t.x, e.clientY - t.y) < Math.max(70, innerWidth * .16)) { st.classList.add('snap'); put(t.x, t.y, .6); setTimeout(() => res(t), 420); } else { st.classList.add('back'); put(hx, hy); setTimeout(() => st.classList.remove('back'), 600); } };
+      let on = false, moved = false, done = false;
+      const fly = () => { if (done) return; done = true; clearTimeout(timer); const t = Tree.topPos(); st.classList.remove('drag'); st.classList.add('fly'); put(t.x, t.y, .6); Music.whoosh(true); setTimeout(() => res(t), 900); };
+      const timer = setTimeout(fly, 14000);
+      Tree.on('top', fly); Tree.on('any', fly);
+      st.addEventListener('pointerdown', e => { on = true; moved = false; st.classList.add('drag'); try { st.setPointerCapture(e.pointerId); } catch (err) {} Music.tap(); });
+      st.addEventListener('pointermove', e => { if (!on || done) return; moved = true; put(e.clientX, e.clientY, 1.15); if (Math.random() < .5) FX.spark(e.clientX, e.clientY, 1, 44); });
+      const up = e => { if (!on || done) return; on = false; const t = Tree.topPos();
+        if (moved && Math.hypot(e.clientX - t.x, e.clientY - t.y) < Math.max(70, innerWidth * .16)) { done = true; clearTimeout(timer); st.classList.remove('drag'); st.classList.add('snap'); put(t.x, t.y, .6); setTimeout(() => res(t), 420); }
+        else fly(); };                               // 没拖到位、或者只是点了一下：星星自己飞上去
       st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
     });
+    Tree.on('any', null);
     Tree.on('top', null); st.classList.remove('on'); setTimeout(() => st.remove(), 800);
     hint(null); vib(40); Tree.lightTop(); Tree.level(4); body.dataset.lv = 3;
     flash(p.x, p.y); FX.burst(p.x, p.y, { hue: 44, n: 120, power: 6.5, shape: 'sphere' }); FX.spark(p.x, p.y, 40, 44);
@@ -263,9 +277,10 @@
       const fin = () => { if (done) return; done = true; seed.style.setProperty('--pull', 1); seed.classList.add('open'); Music.rustle(); Music.arp(['C5', 'E5', 'G5', 'C6'], .09, .14); const b = seed.getBoundingClientRect(); FX.spark(b.left + b.width / 2, b.top + b.height / 2, 30, 44); vib(30); setTimeout(res, 1100); };
       seed.addEventListener('pointerdown', e => { y0 = e.clientY; seed.setPointerCapture(e.pointerId); });
       seed.addEventListener('pointermove', e => { if (y0 == null || done) return; const p = Math.max(0, Math.min(1, (e.clientY - y0) / 80)); seed.style.setProperty('--pull', p); if (p >= 1) fin(); });
-      seed.addEventListener('pointerup', e => { if (y0 != null && Math.abs(e.clientY - y0) < 8) fin(); else if (!done) seed.style.setProperty('--pull', 0); y0 = null; });
+      seed.addEventListener('pointerup', () => { if (y0 != null) fin(); y0 = null; });
+      Tree.on('any', fin); setTimeout(fin, 16000);
     });
-    seed.classList.remove('on'); hint(null); narr(null); vib();
+    Tree.on('any', null); seed.classList.remove('on'); hint(null); narr(null); vib();
     wrap.classList.add('on'); wrap.setAttribute('aria-hidden', 'false'); body.classList.add('veil'); Music.rustle(); Music.arp(['G5', 'C6'], .14, .1);
     await sleep(1500);
     let skip = false; const sk = () => { skip = true; }; paper.addEventListener('click', sk);
@@ -289,7 +304,7 @@
     body.classList.add('recede');
     await narr(G.say.apple); apple.classList.add('on'); Music.pop(); Music.arp(['E5', 'A5'], .16, .1);
     await sleep(900); hint('轻轻点一下，收下它');
-    await once(apple, 'click');
+    await Promise.race([once(apple, 'click'), once($('#stage'), 'click'), sleep(16000)]);
     const b = apple.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
     hint(null); vib(30); apple.classList.add('taken'); flash(x, y);
     FX.burst(x, y, { shape: 'heart', hue: 350, power: 6, n: 110 }); FX.spark(x, y, 36, 350); Music.arp(['C5', 'E5', 'A5', 'C6', 'E6'], .1, .16); Music.boom();
@@ -311,7 +326,7 @@
   /* ================= 第八幕：向上一划，放一场烟花 ================= */
   async function fireAct() {
     await narr(G.say.fire); hint('向上划一下');
-    const pt = await new Promise(res => { let s = null;
+    const pt = await new Promise(res => { let s = null; setTimeout(() => res({ x: innerWidth / 2, y: innerHeight * .6 }), 16000);
       const d = e => { if (!e.target.closest('#music-btn')) s = { x: e.clientX, y: e.clientY }; };
       const u = e => { if (!s) return; removeEventListener('pointerdown', d); removeEventListener('pointerup', u); res({ x: e.clientX, y: Math.min(e.clientY, s.y) }); };
       addEventListener('pointerdown', d); addEventListener('pointerup', u); });
