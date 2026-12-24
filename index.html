@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>平安夜 · 写给小桂圆 🎄</title>
+<meta name="description" content="今晚的雪里，藏着一些想对你说的话。">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#05071a">
+<meta property="og:title" content="平安夜 · 写给小桂圆 🎄">
+<meta property="og:description" content="今晚的雪里，藏着一些想对你说的话。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+<link rel="preload" href="assets/fonts/brush.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/kai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<main id="stage">
+  <svg class="hills" viewBox="0 0 1440 240" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 150 C180 96 330 168 520 124 S860 70 1080 132 1320 112 1440 96 V240 H0Z" fill="#0f1440" opacity=".8"/>
+    <g fill="#0b0f33"><path d="M210 132l16-44 16 44zM196 150l30-52 30 52z"/><path d="M1150 126l14-40 14 40zM1138 142l26-46 26 46z"/><path d="M1232 122l10-30 10 30zM1223 134l19-34 19 34z"/></g>
+    <path d="M0 196 C220 140 420 206 700 168 S1140 140 1440 182 V240 H0Z" fill="#080b26"/>
+  </svg>
+
+  <canvas id="tree-canvas"></canvas>
+  <canvas id="words" aria-hidden="true"></canvas>
+
+  <!-- 旁白与提示 -->
+  <div class="narr" id="narr" aria-live="polite"></div>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <p class="hint" id="hint"></p>
+
+  <!-- 树下的信 -->
+  <button class="seed" id="seed" aria-label="打开信">
+    <span class="seed-env"><i></i><b>♥</b></span>
+  </button>
+
+  <!-- 平安果 -->
+  <button class="apple" id="apple" aria-label="收下平安果">
+    <svg viewBox="0 0 120 132">
+      <defs>
+        <radialGradient id="ag" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ff8f8f"/><stop offset=".4" stop-color="#e2364e"/><stop offset="1" stop-color="#8f1529"/></radialGradient>
+        <linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8"/><stop offset="1" stop-color="#e9b85c"/></linearGradient>
+      </defs>
+      <path d="M60 40C44 23 11 31 11 67c0 32 25 56 39 56 5 0 7-3 10-3s5 3 10 3c14 0 39-24 39-56 0-36-33-44-49-27z" fill="url(#ag)"/>
+      <path d="M60 40c0-10 3-18 8-25" stroke="#6b4a2b" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+      <path d="M66 23c10-14 26-12 30-8-8 12-22 14-30 8z" fill="#3fa377"/><path d="M68 22c9-5 18-7 26-6" stroke="#267352" stroke-width="1.2" fill="none"/>
+      <path d="M28 58c2-11 10-18 19-19" stroke="rgba(255,255,255,.6)" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <text x="60" y="92" text-anchor="middle" font-size="30" fill="url(#gg)" style="font-family:'GY Brush','STKaiti',serif">平安</text>
+    </svg>
+  </button>
+
+  <!-- 结尾 -->
+  <div class="finale-ui" id="finale-ui">
+    <p class="finale-tip">点一点夜空，放一朵烟花</p>
+    <div class="finale-btns">
+      <button class="btn btn-gold" id="poster-btn"><span>保存圣诞卡</span></button>
+      <button class="btn btn-ghost" id="again-btn"><span>再看一遍</span></button>
+    </div>
+    <p class="foot">Christmas Eve 2026 · 写给小桂圆</p>
+  </div>
+</main>
+<div class="flash" id="flash"></div>
+
+<!-- 开场 -->
+<div id="intro">
+  <p class="in-eyebrow">Christmas Eve</p>
+  <h1 class="in-name">小桂圆，</h1>
+  <div id="in-lines"></div>
+  <div class="flake" id="flake" aria-hidden="true">
+    <svg viewBox="-60 -60 120 120"><circle class="ring-bg" r="52"/><circle class="ring" id="ring" r="52"/><g id="crystal"></g></svg>
+  </div>
+  <p class="in-tip" id="in-tip">雪正在赶来…</p>
+</div>
+
+<!-- 一颗灯里的你 -->
+<div id="memory" aria-hidden="true">
+  <div class="mem-frame" id="mem-frame"><div class="mem-photo" id="mem-photo"><img id="mem-img" alt=""></div></div>
+  <p class="mem-cap" id="mem-cap"></p>
+  <p class="mem-idx" id="mem-idx"></p>
+  <p class="mem-tip">轻点一下，把它挂回树上</p>
+</div>
+
+<!-- 信 -->
+<div id="letter-wrap" aria-hidden="true">
+  <div class="paper" id="paper">
+    <div class="stamp" aria-hidden="true"><span>🎄</span><small>12.24</small></div>
+    <p class="l-to">小桂圆：</p>
+    <div class="l-body" id="letter"></div>
+    <p class="l-sign">—— <span id="l-sign"></span></p>
+    <p class="l-date" id="l-date"></p>
+    <button class="btn btn-gold l-close" id="letter-close"><span>把信收好</span></button>
+  </div>
+</div>
+
+<button id="music-btn" aria-label="音乐开关" title="音乐"><span class="bars"><i></i><i></i><i></i><i></i></span></button>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<div id="poster-modal" aria-hidden="true">
+  <div class="pm-box">
+    <img id="poster-img" alt="圣诞卡">
+    <p>长按图片保存（电脑上右键另存为）</p>
+    <button class="btn btn-ghost" id="poster-close"><span>关闭</span></button>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/music.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/tree.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
