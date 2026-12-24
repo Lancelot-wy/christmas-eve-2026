@@ -38,7 +38,7 @@
       const ring = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ring.setAttribute('class', 'holdring'); ring.setAttribute('viewBox', '0 0 104 104');
       ring.innerHTML = '<circle cx="52" cy="52" r="46"/>'; body.appendChild(ring); const circ = ring.firstChild;
       let st = null, raf = 0, pt = null, acc = 0, fin = false;
-      setTimeout(() => { if (!fin) { cleanup(); resolve(pt || { x: innerWidth / 2, y: innerHeight * .62 }); } }, 30000);
+      setTimeout(() => { if (!fin) { cleanup(); resolve(pt || { x: innerWidth / 2, y: innerHeight * .62 }); } }, 20000);
       const tickF = now => {
         const p = st == null ? 0 : Math.min(1, acc + (now - st) / ms); circ.style.strokeDashoffset = 289 * (1 - p); Music.shimmer(st == null ? null : p);
         if (st != null && Math.random() < .5) FX.spark(pt.x + (Math.random() - .5) * 70, pt.y + (Math.random() - .5) * 70, 1, 44);
@@ -46,7 +46,7 @@
         if (st != null) raf = requestAnimationFrame(tickF);
       };
       const down = e => { if (e.target.closest('#music-btn')) return; Music.unlock(); pt = { x: e.clientX, y: e.clientY }; ring.style.transform = `translate(${pt.x}px,${pt.y}px)`; ring.classList.add('on'); st = performance.now(); raf = requestAnimationFrame(tickF); };
-      const up = () => { if (st == null) return; acc = Math.min(.9, acc + (performance.now() - st) / ms); st = null; cancelAnimationFrame(raf); ring.classList.remove('on'); circ.style.strokeDashoffset = 289; Music.shimmer(null); };
+      const up = () => { if (st == null) return; acc = Math.min(.9, acc + Math.max(.25, (performance.now() - st) / ms)); st = null; cancelAnimationFrame(raf); ring.classList.remove('on'); circ.style.strokeDashoffset = 289; Music.shimmer(null); };
       function cleanup() { fin = true; cancelAnimationFrame(raf); Music.shimmer(null); removeEventListener('pointerdown', down); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); ring.remove(); }
       addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     });
@@ -69,7 +69,7 @@
       const HOLD = 1300;
       function loop(now) {
         if (done) return;
-        if (st != null) p = Math.min(1, (now - st) / HOLD); else p = Math.max(0, p - .004);
+        if (st != null) p = Math.min(1, (now - st) / HOLD); else p = Math.max(0, p - .0008);
         const e = 1 - Math.pow(1 - p, 2);
         if (pt && home) flake.style.transform = `translate(${(pt.x - home.x) * e}px, ${(pt.y - home.y) * e}px) scale(${1 - .2 * e})`;
         ringC.style.strokeDashoffset = 326.7 * (1 - p); Music.shimmer(st != null ? p : null);
@@ -79,7 +79,7 @@
       }
       const down = e => { Music.unlock(); if (!home) { const b = flake.getBoundingClientRect(); home = { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }
         pt = { x: e.clientX, y: e.clientY }; st = performance.now() - p * HOLD; flake.classList.add('holding'); tip.textContent = '别松手…'; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); };
-      const up = () => { Music.unlock(); if (st == null || done) return; if (performance.now() - st - p * HOLD < 0) {} p += .2; st = null; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); flake.classList.remove('holding'); tip.textContent = '按住屏幕，接住这片雪'; };
+      const up = () => { Music.unlock(); if (st == null || done) return; p += .34; st = null; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); flake.classList.remove('holding'); tip.textContent = '按住屏幕，接住这片雪'; };
       function finish() {
         done = true; el.removeEventListener('pointerdown', down); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
         Music.shimmer(null); vib(30); tip.classList.remove('on'); flake.classList.add('done');
@@ -120,7 +120,7 @@
       };
       const finish = () => { if (done) return; done = true; vib(20); wrap.classList.add('gone'); Music.arp(['G5', 'C6', 'E6'], .12, .12); setTimeout(res, 1300); setTimeout(() => wrap.remove(), 3500);
       };
-      setTimeout(finish, 26000);
+      setTimeout(finish, 18000);
       cv.addEventListener('pointerdown', e => { Music.unlock(); last = { x: e.clientX, y: e.clientY }; c.globalCompositeOperation = 'destination-out'; stamp(e.clientX, e.clientY); });
       cv.addEventListener('pointermove', move); addEventListener('pointerup', () => { last = null; });
     });
@@ -219,7 +219,7 @@
       });
       Tree.on('orn', null); Tree.on('any', null); idleHint = null;
       const i0 = list.indexOf(t.item), ordered = list.slice(i0).concat(list.slice(0, i0));
-      await playMemory(ordered, t.x, t.y, t.rad, t.item.id);
+      await playMemory(ordered, t.x, t.y, t.rad, t.item.id); hint(null);
       // 这一层看完：树更亮一层，极光更浓一层
       Tree.level(r + 1); body.dataset.lv = r + 1; Music.gliss(8 + r * 3); const tp = Tree.topPos(); FX.spark(tp.x, tp.y + 60 + (2 - r) * 90, 26, 44);
       await sleep(900);
@@ -261,9 +261,9 @@
     Tree.addRing(G.ring); const t = Tree.topPos();
     G.ring.forEach((_, i) => setTimeout(() => { Music.pop(); Music.chime(i); FX.spark(t.x, t.y, 8, 44); }, 250 + i * 640));
     await sleep(G.ring.length * 640 + 1500);
-    idleHint = '想看哪一张，就点开它'; hint(idleHint); lastSeen = Date.now();
-    await new Promise(res => { const iv = setInterval(() => { if (!busy && Date.now() - lastSeen > 6500) { clearInterval(iv); res(); } }, 300); });
-    idleHint = null; hint(null);
+    hint('想看哪一张，随时可以点开'); await sleep(4200);      // 不等她点：照片一直都可以点开，流程自己往下走
+    while (busy) await sleep(400);
+    hint(null);
   }
 
   /* ================= 第六幕：树下的信 ================= */
@@ -278,7 +278,7 @@
       seed.addEventListener('pointerdown', e => { y0 = e.clientY; seed.setPointerCapture(e.pointerId); });
       seed.addEventListener('pointermove', e => { if (y0 == null || done) return; const p = Math.max(0, Math.min(1, (e.clientY - y0) / 80)); seed.style.setProperty('--pull', p); if (p >= 1) fin(); });
       seed.addEventListener('pointerup', () => { if (y0 != null) fin(); y0 = null; });
-      Tree.on('any', fin); setTimeout(fin, 16000);
+      Tree.on('any', () => { if (!busy) fin(); });
     });
     Tree.on('any', null); seed.classList.remove('on'); hint(null); narr(null); vib();
     wrap.classList.add('on'); wrap.setAttribute('aria-hidden', 'false'); body.classList.add('veil'); Music.rustle(); Music.arp(['G5', 'C6'], .14, .1);
