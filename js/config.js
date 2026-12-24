@@ -4,65 +4,85 @@
  * ============================================================ */
 window.GY = {
   nick: '小桂圆',
-  sign: '给你挂灯的人',
-  dateText: '2026 · 平安夜',
+  sign: '记得这些瞬间的人',
+  dateText: 'Christmas Eve, 2026',
 
   // 开场（跟在「小桂圆，」后面）
-  intro: ['今晚是平安夜。', '有些话当面说不出口，', '我就把它们，藏进了这场雪里。'],
+  intro: ['今晚是平安夜。', '有些话，我想让雪替我说。'],
 
-  // 旁白
+  // 旁白：zh 是中文（每个元素一行），en 是下面那行小小的英文
   say: {
-    stars: ['先替我，把今晚的星星点亮。'],
-    starsDone: ['你看，它们连在了一起——'],
-    grow: ['是一棵，', '只为你亮的圣诞树。'],
+    frost: { zh: ['外面下雪了。', '擦一擦窗上的雾气。'], en: 'Wipe the glass.' },
+    stars: { zh: ['先把今晚的星星点亮吧。'], en: 'Light up the stars.' },
+    starsDone: { zh: ['它们连在了一起。'], en: 'They found each other.' },
+    grow: { zh: ['一棵为你亮着的树。'], en: 'A tree, lit for you.' },
+    wind: { zh: ['它还少一点声音。', '替我给八音盒上个发条。'], en: 'Wind the music box.' },
+    wound: { zh: ['好了。慢慢看，不着急。'], en: 'Take your time.' },
     rounds: [
-      ['树上挂着几颗小小的桂圆灯，', '每一颗里，都住着一个我偷偷记下的你。'],
-      ['再往上一点，灯就更亮了。'],
-      ['离星星最近的地方，', '放着我最喜欢的几个瞬间。'],
+      { zh: ['树上有几盏小灯，', '每一盏里，都是我记得的你。'], en: 'Every light holds a moment of you.' },
+      { zh: ['往上一点，更亮一些。'], en: 'A little higher, a little brighter.' },
+      { zh: ['离星星最近的，', '是我最喜欢的几个瞬间。'], en: 'The ones closest to the star are my favorites.' },
     ],
-    top: ['九颗桂圆灯都亮了。', '树顶的那颗星星，在等你。'],
-    merry: ['平安夜快乐，小桂圆。'],
-    seed: ['树下还有一封信，是写给你的。'],
-    apple: ['最后，还有一颗平安果。', '收下它，往后一整年，都要平平安安。'],
-    wish: ['再许一个愿吧。', '不用告诉我，雪听得见。'],
-    wished: ['会实现的。'],
-    last: ['这棵树的灯，会一直为你亮着。'],
+    top: { zh: ['灯都亮了。', '还差树顶那颗星。'], en: 'One star left. Put it up.' },
+    merry: { zh: ['平安夜快乐，', '小桂圆。'], en: 'Merry Christmas Eve.' },
+    ring: { zh: ['还有一些你，', '我也不舍得落下。'], en: "And a few more I couldn't leave out." },
+    seed: { zh: ['树下有一份礼物。'], en: "There's something under the tree." },
+    apple: { zh: ['还有一颗平安果。', '愿你这一年，平平安安。'], en: 'An apple, for a peaceful year.' },
+    wish: { zh: ['许个愿吧。', '不用告诉我。'], en: 'Make a wish. Keep it secret.' },
+    wished: { zh: ['会实现的。'], en: 'It will come true.' },
+    fire: { zh: ['最后，放一场烟花吧。'], en: 'One last thing.' },
+    last: { zh: ['这棵树的灯，会一直为你亮着。'], en: 'These lights will stay on for you.' },
   },
 
-  // 九颗桂圆灯：三层，每层三张，由下往上一层层点亮
+  // 十二盏灯：三层，每层四张。每层只需要点一下，四张会自己慢慢放完。
   rounds: [
     [
-      { id: 3, cap: '冬天你总把自己裹成毛茸茸的一团。真好，这样就不会冷。' },
-      { id: 4, cap: '你安安静静坐着的时候，连时间都舍不得走快。' },
-      { id: 6, cap: '连小猫都知道，待在你身边最安心。' },
+      { id: 3, cap: 'Winter looks good on you.' },
+      { id: 4, cap: 'Quiet suits you.' },
+      { id: 6, cap: "Even the cat knows where it's warm." },
+      { id: 5, cap: 'An ordinary afternoon, until you smiled.' },
     ],
     [
-      { id: 2, cap: '那天风很大，你笑得比风还自在。' },
-      { id: 11, cap: '太阳好像偏心，总是先照到你。' },
-      { id: 9, cap: '你回头的那一下，我记了很久很久。' },
+      { id: 2, cap: 'A windy day. You laughed anyway.' },
+      { id: 11, cap: 'The sun always finds you first.' },
+      { id: 9, cap: 'You looked back. I still remember.' },
+      { id: 10, cap: 'Any corner becomes a scene with you in it.' },
     ],
     [
-      { id: 13, cap: '夜色那么深，你站在那里，就是光。' },
-      { id: 23, cap: '你托着腮发呆的时候，在想什么呢？希望是开心的事。' },
-      { id: 1, cap: '红色很衬你。像今晚，像圣诞，像所有温暖的东西。' },
+      { id: 13, cap: "The night was dark. You weren't." },
+      { id: 23, cap: 'Lost in thought. I hope it was a happy one.' },
+      { id: 12, cap: 'The street got prettier when you walked by.' },
+      { id: 1, cap: 'Red looks like Christmas on you.' },
     ],
   ],
-  ratio: { 1: .75, 2: .75, 3: .75, 4: 1, 6: .75, 9: .889, 11: .75, 13: .75, 23: .75 },
+  // 树顶星亮起后，从星星里飞出来、绕着树转的一圈照片（想看可以点开，不点也会继续）
+  ring: [
+    { id: 8, cap: 'Even the desert was gentle with you.' },
+    { id: 15, cap: 'A crowd, and then you.' },
+    { id: 16, cap: 'Serious looks cute on you.' },
+    { id: 17, cap: 'No comment. Too cute.' },
+    { id: 21, cap: 'Soft collar, softer smile.' },
+    { id: 24, cap: 'City lights, all yours.' },
+    { id: 18, cap: 'Bunny ears. Noted.' },
+    { id: 19, cap: 'A very pink day.' },
+    { id: 25, cap: 'Effortless.' },
+    { id: 22, cap: 'Stars, behind those glasses.' },
+  ],
+  ratio: { 1: .75, 2: .75, 3: .75, 4: 1, 5: 1, 6: .75, 8: 1.666, 9: .889, 10: .75, 11: .75, 12: .749, 13: .75, 15: .75, 16: .75, 17: .75, 18: .563, 19: .75, 21: .562, 22: .75, 23: .75, 24: .75, 25: .733 },
   poster: 1,
 
   // 信（每个元素是一段）
   letter: [
     '见字如面。',
-    '今晚是平安夜。听说这一夜，雪会替人把说不出口的话，轻轻放到想念的人窗前。所以我攒了很久，把它们一颗一颗，都挂在了这棵树上。',
-    '这一年，你一定也有过很累的时候吧。有没有哪一天，一个人撑了很久，却谁也没有告诉？如果有，我想替那天的你补上一句：辛苦了，你已经做得很好了。',
-    '你大概不知道，你笑起来的时候，周围的一切都会跟着亮一点。灯里的每一个你，都是我舍不得忘的瞬间。它们在我这里，一直亮着。',
-    '桂圆桂圆，又甜又圆。愿你往后的日子，也像这个名字：甜的多一点，圆满多一点；烦恼少一点，冬天暖一点。',
-    '不用急着长大，也不用事事都懂事。累了就停一停。什么时候回头，这棵树的灯，都为你留着。',
+    '今晚是平安夜。我想了很久该送你什么，最后决定，把这一年里我记得的你，一盏一盏挂在这棵树上。',
+    '这一年，你应该也有过很累的时候。也许有那么几天，一个人撑了很久，谁也没说。如果有，我想对那天的你说一句：辛苦了，你已经做得很好了。',
+    '你可能不知道，你笑起来的时候，周围会跟着亮一点。那些瞬间，我都记得。',
+    '新的一年，不用急着变成更好的人。你现在这样，就已经很好。累了就停一停；想说话的时候，我都在。',
     '愿你平安，不止今夜。',
-    '圣诞快乐，小桂圆。',
+    '圣诞快乐。',
   ],
 
   // 结尾粒子文字（中文用毛笔体，英文用花体）
   finale: ['岁岁平安', 'Merry Christmas', '小桂圆', '平安喜乐'],
-  posterLine: '愿你岁岁平安，事事圆满',
+  posterLine: '愿你平安，不止今夜',
 };

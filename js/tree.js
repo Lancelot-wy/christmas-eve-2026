@@ -2,7 +2,7 @@
 window.Tree = (function () {
   const cv = document.getElementById('tree-canvas'), c = cv.getContext('2d');
   let W = 0, H = 0, D = 1, Ht = 0, R = 0, cx = 0, topY = 0, F = 0;
-  let pts = [], gar = [], dust = [], orns = [], stars = [];
+  let pts = [], gar = [], dust = [], orns = [], stars = [], ring = [], RR = 0;
   let phase = 'idle', rot = .5, vel = 0, last = 0, drag = null;
   // 各种缓动量：cur → target
   const v = { grow: 0, lv: 0, gar: 0, dust: 0, top: 0, cons: 0, line: 0 }, tg = { grow: 0, lv: 0, gar: 0, dust: 0, top: 0, cons: 0, line: 0 };
@@ -41,6 +41,24 @@ window.Tree = (function () {
     return s;
   }
 
+  // 绕树的拍立得
+  function polaroid(img) {
+    const S = 150, s = document.createElement('canvas'); s.width = S; s.height = S * 1.2; const g = s.getContext('2d');
+    g.fillStyle = '#fffdf7'; g.fillRect(0, 0, S, S * 1.2);
+    const m = Math.min(img.naturalWidth, img.naturalHeight); g.drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) * .25, m, m, 8, 8, S - 16, S - 16);
+    g.strokeStyle = 'rgba(201,151,63,.9)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, S - 3, S * 1.2 - 3);
+    g.fillStyle = '#e9b85c'; g.beginPath(); g.arc(S / 2, S * 1.1, 4.5, 0, 6.283); g.fill();
+    return s;
+  }
+  function drawRing(q, T, front) {
+    const w = q.size * q.ss * (.2 + .8 * q.e), h = w * 1.2, y = q.sy + Math.sin(T * 1.1 + q.ph) * 3;
+    c.save(); c.translate(q.sx, y); c.rotate(q.tilt + Math.sin(T * .8 + q.ph) * .05); c.globalAlpha = (front ? 1 : .5) * Math.min(1, q.e * 2);
+    if (q.e < 1) { c.globalCompositeOperation = 'lighter'; const d = w * 3.2; c.globalAlpha = (1 - q.e) * .9; c.drawImage(GOLD, -d / 2, -d / 2, d, d); c.globalCompositeOperation = 'source-over'; c.globalAlpha = (front ? 1 : .5) * Math.min(1, q.e * 2); }
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(-w / 2 + 2, -h / 2 + 3, w, h);
+    if (q.tex) c.drawImage(q.tex, -w / 2, -h / 2, w, h); else { c.fillStyle = '#efe6d6'; c.fillRect(-w / 2, -h / 2, w, h); }
+    c.restore(); q.hy = y; q.hr = w * .55;
+  }
+
   function build() {
     const n = W < 600 ? 1700 : 2700; pts = [];
     for (let i = 0; i < n; i++) {
@@ -58,7 +76,7 @@ window.Tree = (function () {
     // 星座：从树顶一路「之」字向下，正好是树的轮廓
     const keep = stars.map(s => s.on);
     stars = Array.from({ length: 8 }, (_, i) => { const u = i / 7; return { x: cx + (i === 0 ? 0 : (i % 2 ? -1 : 1) * R * u * .96), y: topY + u * Ht, on: !!keep[i], a: keep[i] ? 1 : 0, ph: rnd(0, 6.28) }; });
-    orns.forEach(place);
+    orns.forEach(place); RR = Math.min(R * 1.36, W * .425); ring.forEach(q => { q.size = clamp(R * .25, 40, 62); });
   }
   function place(o) { const r = R * o.u * 1.0 + 6; o.x = Math.cos(o.a) * r; o.z = Math.sin(o.a) * r; o.y = o.u * Ht; o.size = clamp(R * .13, 15, 24); }
 
@@ -66,7 +84,7 @@ window.Tree = (function () {
     const b = cv.getBoundingClientRect(); if (!b.width) return;
     const w = Math.round(b.width), h = Math.round(b.height); if (w === W && Math.abs(h - H) < 90) return;
     D = Math.min(devicePixelRatio || 1, 2); W = w; H = h; cv.width = W * D; cv.height = H * D; c.setTransform(D, 0, 0, D, 0, 0);
-    Ht = Math.min(H * .56, W * 1.36); R = Math.min(Ht * .42, W * .41); cx = W / 2; topY = H * .265; F = R * 5.2;
+    Ht = Math.min(H * .54, W * 1.36); R = Math.min(Ht * .42, W * .41); cx = W / 2; topY = H * .3; F = R * 5.2;
     build();
   }
 
@@ -138,6 +156,14 @@ window.Tree = (function () {
       const back = [], front = [];
       for (const q of orns) { q.pop = Math.min(1, q.pop + .022 * dt); q.pulse *= Math.pow(.9, dt); proj(q.x, q.y, q.z, o); q.sx = o.x; q.sy = o.y; q.ss = o.s; q.sz = o.z; (o.z > 0 ? back : front).push(q); }
       back.sort((a, b) => b.sz - a.sz); front.sort((a, b) => b.sz - a.sz);
+      const rb = [], rf = [];
+      for (const q of ring) {
+        q.fly = Math.min(1, q.fly + .013 * dt); if (q.fly <= 0) continue;
+        const e = q.e = 1 - Math.pow(1 - q.fly, 3), tx = Math.cos(q.a) * RR, tz = Math.sin(q.a) * RR, ty = Ht * .56 + Math.sin(q.a) * R * .3;
+        proj(tx * e, -R * .1 + (ty + R * .1) * e - Math.sin(e * 3.1416) * 46, tz * e, o); q.sx = o.x; q.sy = o.y; q.ss = o.s; q.sz = o.z; (o.z > 0 ? rb : rf).push(q);
+      }
+      rb.sort((a, b) => b.sz - a.sz); rf.sort((a, b) => b.sz - a.sz);
+      for (const q of rb) drawRing(q, T, false);
       for (const q of back) drawOrn(q, T, false);
 
       c.globalCompositeOperation = 'lighter';
@@ -176,6 +202,7 @@ window.Tree = (function () {
       c.strokeStyle = `rgba(246,213,138,${.6 + .4 * sl})`; c.lineWidth = 1.4; c.stroke();
 
       for (const q of front) drawOrn(q, T, true);
+      for (const q of rf) drawRing(q, T, true);
     }
   }
   const top = { x: 0, y: 0 };
@@ -188,6 +215,10 @@ window.Tree = (function () {
     const dx = e.clientX - drag.lx; drag.lx = e.clientX;
     if (Math.abs(e.clientX - drag.x) > 8) drag.moved = true;
     if (drag.moved && phase === 'tree') { rot -= dx * .0075; vel = -dx * .0075 * .6; }
+    if (phase === 'stars') {   // 手指划过就能点亮
+      const b = cv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
+      stars.forEach((s, i) => { if (!s.on && Math.hypot(mx - s.x, my - s.y) < 38) { s.on = true; const p = page(s.x, s.y); cb.star && cb.star(i, p.x, p.y, stars.every(q => q.on)); } });
+    }
   }, { passive: true });
   function end(e, cancel) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -202,6 +233,7 @@ window.Tree = (function () {
     if (topArmed && Math.hypot(mx - top.x, my - top.y) < Math.max(46, R * .3)) { topArmed = false; const p = page(top.x, top.y); cb.top && cb.top(p.x, p.y); return; }
     let hit = null, hd = 1e9;
     for (const q of orns) { if (q.pop < .7) continue; const k = Math.hypot(mx - q.sx, my - q.hy), lim = Math.max(30, q.hr * 1.7); if (k < lim && k + (q.sz > 0 ? 18 : 0) < hd) { hd = k + (q.sz > 0 ? 18 : 0); hit = q; } }
+    for (const q of ring) { if (q.fly < .9) continue; const k = Math.hypot(mx - q.sx, my - q.hy), lim = Math.max(30, q.hr * 1.5); if (k < lim && k + (q.sz > 0 ? 18 : -6) < hd) { hd = k + (q.sz > 0 ? 18 : -6); hit = q; } }
     if (hit) { hit.pulse = 1; const p = page(hit.sx, hit.hy); cb.orn && cb.orn(hit.id, p.x, p.y, hit.hr); }
   }
   addEventListener('pointerup', e => end(e, false));
@@ -218,13 +250,19 @@ window.Tree = (function () {
     level(n) { tg.lv = [.2, .4, .58, .76, 1][n]; tg.gar = [0, .4, .6, .8, 1][n]; tg.dust = [0, 0, .35, .6, 1][n]; },
     addOrns(list, round) {
       list.forEach((p, i) => {
-        const q = { id: p.id, u: [.86, .58, .3][round] + [0, -.07, .05][i], a: rot - 1.57 + (i - 1) * 1.3 + round * .3, pop: -i * .35, pulse: 0, opened: false, ph: rnd(0, 6.28), tex: null };
+        const q = { id: p.id, u: [.86, .58, .31][round] + [0, -.08, .05, -.03][i], a: rot - 1.57 + (i - 1.5) * .88 + round * .25, pop: -i * .35, pulse: 0, opened: false, ph: rnd(0, 6.28), tex: null };
         place(q); orns.push(q);
         const im = new Image(); im.onload = () => { q.tex = bauble(im); }; im.src = `assets/photos/t${String(p.id).padStart(2, '0')}.jpg`;
       });
     },
     opened(id) { const q = orns.find(x => x.id === id); if (q) { q.opened = true; q.pulse = 1; } },
-    ornPos(id) { const q = orns.find(x => x.id === id); return q ? Object.assign(page(q.sx, q.hy), { r: q.hr, back: q.sz > 0 }) : null; },
+    addRing(list) {
+      list.forEach((p, i) => {
+        const q = { id: p.id, a: rot - 1.57 + i * 6.283 / list.length, fly: -i * .5, e: 0, size: clamp(R * .25, 40, 62), tilt: rnd(-.14, .14), ph: rnd(0, 6.28), tex: null, pulse: 0 };
+        ring.push(q); const im = new Image(); im.onload = () => { q.tex = polaroid(im); }; im.src = `assets/photos/t${String(p.id).padStart(2, '0')}.jpg`;
+      });
+    },
+    ornPos(id) { const q = orns.find(x => x.id === id) || ring.find(x => x.id === id); return q ? Object.assign(page(q.sx, q.hy), { r: q.hr, back: q.sz > 0 }) : null; },
     armTop() { topArmed = true; },
     lightTop() { tg.top = 1; },
     topPos() { return page(top.x, top.y); },

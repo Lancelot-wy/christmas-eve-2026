@@ -107,6 +107,7 @@ window.Music = (function () {
   const boom = () => noise(1.1, 380 + Math.random() * 260, .55);
   const whoosh = up => noise(.7, up ? 500 : 2400, .22, 'bandpass', 1.2, up ? 2600 : 500);
   const rustle = () => { noise(.35, 3200, .12, 'highpass'); setTimeout(() => noise(.3, 2600, .09, 'highpass'), 180); };
+  const wipe = () => noise(.22, 900 + Math.random() * 500, .05, 'bandpass', 2.5);
   const tap = () => noise(.05, 2600, .07, 'bandpass', 3);
   const pop = () => { if (!ok()) return; const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
     o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(980, t + .09); g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + .16);
@@ -128,5 +129,5 @@ window.Music = (function () {
     if (document.hidden) ctx.suspend(); else { ctx.resume(); if (playing && cur) { idx = 0; nextT = ctx.currentTime + .5; } }
   });
 
-  return { unlock, start, toggle() { setOn(!on); return on; }, get on() { return on; }, N, note, chime, arp, boom, whoosh, rustle, tap, pop, shimmer, gliss };
+  return { unlock, start, toggle() { setOn(!on); return on; }, get on() { return on; }, N, note, chime, arp, boom, whoosh, rustle, tap, wipe, pop, shimmer, gliss };
 })();

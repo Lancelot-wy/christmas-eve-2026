@@ -11,24 +11,26 @@
 
   /* ---------- 旁白 / 提示 / 闪光 ---------- */
   const narrEl = $('#narr'), hintEl = $('#hint');
-  async function narr(lines, big) {
+  async function narr(o, big) {
     if (narrEl.innerHTML) { narrEl.classList.add('out'); await sleep(700); }
     narrEl.classList.remove('out'); narrEl.innerHTML = '';
-    if (!lines) return;
+    if (!o) return;
     let n = 0;
-    narrEl.innerHTML = lines.map(l => { const h = `<p class="${big ? 'big' : ''}">` + Array.from(l).map(ch => `<span class="c" style="--i:${n++}">${ch}</span>`).join('') + '</p>'; n += 4; return h; }).join('');
-    await sleep(Math.min(4200, n * 70 + 700));
+    narrEl.innerHTML = o.zh.map(l => { const h = `<p class="${big ? 'big' : ''}">` + Array.from(l).map(ch => `<span class="c" style="--i:${n++}">${ch}</span>`).join('') + '</p>'; n += 4; return h; }).join('')
+      + (o.en ? `<p class="en" style="--i:${n}">${o.en}</p>` : '');
+    await sleep(Math.min(4200, n * 70 + 900));
   }
-  function hint(t) { if (!t) { hintEl.classList.remove('on'); return; } hintEl.textContent = t; hintEl.classList.add('on'); }
+  let curHint = null;
+  function hint(t) { curHint = t || null; if (!t) { hintEl.classList.remove('on'); return; } hintEl.textContent = t; hintEl.classList.add('on'); }
   const flashEl = $('#flash');
   function flash(x, y) { flashEl.style.setProperty('--fx', x + 'px'); flashEl.style.setProperty('--fy', y + 'px'); flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go'); }
 
   /* ---------- 预加载 ---------- */
-  const all = G.rounds.flat();
+  const all = G.rounds.flat(), every = all.concat(G.ring);
   const preload = src => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = src; });
   const fontsReady = document.fonts ? Promise.all([document.fonts.load('40px "GY Brush"', '小桂圆平安'), document.fonts.load('20px "GY Kai"', '今晚是平安夜'), document.fonts.load('30px "GY Script"', 'Merry')]).catch(() => {}) : Promise.resolve();
-  const assetsReady = Promise.race([Promise.all([fontsReady].concat(all.map(p => preload(thumb(p.id))))), sleep(7000)]);
-  assetsReady.then(() => all.forEach(p => preload(big(p.id))));
+  const assetsReady = Promise.race([Promise.all([fontsReady].concat(every.map(p => preload(thumb(p.id))))), sleep(7000)]);
+  assetsReady.then(() => every.forEach(p => preload(big(p.id))));
 
   /* ---------- 按住（通用） ---------- */
   function holdAnywhere(ms) {
@@ -86,14 +88,45 @@
       }
       el.addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     });
-    await sleep(1500);
   }
 
-  /* ================= 第二幕：点亮星星，连成一棵树 ================= */
-  const SCALE = ['C6', 'B5', 'A5', 'G5', 'F5', 'E5', 'D5', 'C5'].map(n => N[n] * 2 / 2);
+  /* ================= 第二幕：擦亮结霜的窗 ================= */
+  async function frostAct() {
+    const wrap = $('#frost'), cv = $('#frost-cv'), c = cv.getContext('2d'), txt = $('#frost-text');
+    const D = Math.min(devicePixelRatio || 1, 1.5), W = innerWidth, H = innerHeight; cv.width = W * D; cv.height = H * D; c.setTransform(D, 0, 0, D, 0, 0);
+    let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(214,226,252,.97)'); g.addColorStop(.55, 'rgba(196,210,245,.95)'); g.addColorStop(1, 'rgba(178,190,236,.96)');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    g = c.createRadialGradient(W / 2, H * .45, 0, W / 2, H * .45, Math.max(W, H) * .7); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 2400; i++) { c.fillStyle = `rgba(255,255,255,${.12 + Math.random() * .4})`; const r = Math.random() * 1.6; c.fillRect(Math.random() * W, Math.random() * H, r, r); }
+    // 四边爬上来的冰花
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineCap = 'round';
+    const fern = (x, y, a, len, d) => { if (d > 4 || len < 5) return; const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; c.lineWidth = Math.max(.5, 2.2 - d * .45); c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
+      for (let k = 1; k <= 3; k++) { const t = k / 4, bx = x + (x2 - x) * t, by = y + (y2 - y) * t; fern(bx, by, a + .9, len * .42 * (1 - t * .4), d + 1); fern(bx, by, a - .9, len * .42 * (1 - t * .4), d + 1); } };
+    for (let i = 0; i < 16; i++) { const side = i % 4, t = Math.random(); const x = side === 0 ? 0 : side === 1 ? W : t * W, y = side < 2 ? t * H : side === 2 ? 0 : H, a = Math.atan2(H / 2 - y, W / 2 - x) + (Math.random() - .5) * 1.2; fern(x, y, a, 50 + Math.random() * 90, 0); }
+    const o = G.say.frost; txt.innerHTML = o.zh.map(l => `<p>${l}</p>`).join('') + `<p class="en">${o.en}</p>`;
+    wrap.classList.add('on');
+    const cols = 10, rows = 16, seen = new Set(); let last = null, lastSnd = 0, done = false;
+    await new Promise(res => {
+      const stamp = (x, y) => { const R = Math.max(46, W * .13), rg = c.createRadialGradient(x, y, 0, x, y, R); rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(.6, 'rgba(0,0,0,.85)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = rg; c.beginPath(); c.arc(x, y, R, 0, 6.283); c.fill(); seen.add(((y / H * rows) | 0) * cols + ((x / W * cols) | 0)); };
+      const move = e => {
+        if (!last || done) return; c.globalCompositeOperation = 'destination-out';
+        const dx = e.clientX - last.x, dy = e.clientY - last.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 14));
+        for (let i = 1; i <= n; i++) stamp(last.x + dx * i / n, last.y + dy * i / n); last = { x: e.clientX, y: e.clientY };
+        const now = performance.now(); if (now - lastSnd > 120) { lastSnd = now; Music.wipe(); }
+        const p = seen.size / (cols * rows); if (p > .08) txt.classList.add('off');
+        if (p > .36) { done = true; vib(20); wrap.classList.add('gone'); Music.arp(['G5', 'C6', 'E6'], .12, .12); setTimeout(res, 1300); setTimeout(() => wrap.remove(), 3500); }
+      };
+      cv.addEventListener('pointerdown', e => { Music.unlock(); last = { x: e.clientX, y: e.clientY }; c.globalCompositeOperation = 'destination-out'; stamp(e.clientX, e.clientY); });
+      cv.addEventListener('pointermove', move); addEventListener('pointerup', () => { last = null; });
+    });
+  }
+
+  /* ================= 第三幕：点亮星星，连成一棵树 ================= */
+  const SCALE = ['C6', 'B5', 'A5', 'G5', 'F5', 'E5', 'D5', 'C5'].map(n => N[n]);
   async function starsAct() {
     Tree.showStars();
-    await narr(G.say.stars); hint('点一点那些暗着的星星');
+    await narr(G.say.stars); hint('用手指划过这些星星');
     await new Promise(res => Tree.on('star', (i, x, y, allOn) => { Music.note(SCALE[i], .2, 2); FX.spark(x, y, 16, 44); vib(); if (allOn) res(); }));
     Tree.on('star', null); hint(null); await sleep(700);
     narr(G.say.starsDone); await sleep(1100);
@@ -102,62 +135,104 @@
     await sleep(2600);
     Tree.grow(); Music.gliss(18); Music.whoosh(true);
     await narr(G.say.grow, true);
-    await sleep(2200);
-    Music.start(.4);
-    await sleep(1600);
+    await sleep(2600);
   }
 
-  /* ================= 第三幕：九颗桂圆灯 ================= */
-  const mem = $('#memory'), frame = $('#mem-frame'), photo = $('#mem-photo'), mimg = $('#mem-img'), mcap = $('#mem-cap'), midx = $('#mem-idx'), dotsEl = $('#dots');
+  /* ================= 八音盒：亲手上发条，音乐才会响 ================= */
+  async function windAct() {
+    const knob = $('#knob'), dial = $('#knob-dial');
+    const mel = ['G4', 'A4', 'G4', 'E4', 'G4', 'A4', 'G4', 'E4', 'D5', 'D5', 'B4', 'C5', 'C5', 'G4'];
+    await narr(G.say.wind); knob.classList.add('on'); Music.pop(); hint('按住旋钮，慢慢转几圈');
+    await new Promise(res => {
+      let last = null, ang = 0, acc = 0, k = 0, c0 = null;
+      const A = e => Math.atan2(e.clientY - c0.y, e.clientX - c0.x);
+      const d = e => { if (e.target.closest('#music-btn')) return; Music.unlock(); const b = dial.getBoundingClientRect(); c0 = { x: b.left + b.width / 2, y: b.top + b.height / 2 }; last = A(e); knob.classList.add('turning'); };
+      const m = e => {
+        if (last == null) return; const a = A(e); let dl = a - last; if (dl > Math.PI) dl -= 6.283; if (dl < -Math.PI) dl += 6.283; last = a;
+        ang += dl; acc += Math.abs(dl); dial.style.transform = `rotate(${ang}rad)`;
+        while (acc > .62 && k < mel.length) { acc -= .62; Music.note(N[mel[k]] * 2, .2, 2.4); FX.spark(c0.x + (Math.random() - .5) * 90, c0.y - 40 - Math.random() * 60, 3, 44); vib(8); k++; }
+        if (k >= mel.length) { removeEventListener('pointerdown', d); removeEventListener('pointermove', m); removeEventListener('pointerup', u); res(); }
+      };
+      const u = () => { last = null; knob.classList.remove('turning'); };
+      addEventListener('pointerdown', d); addEventListener('pointermove', m); addEventListener('pointerup', u);
+    });
+    hint(null); knob.classList.add('wound'); knob.classList.remove('on'); FX.spark(innerWidth / 2, innerHeight * .8, 26, 44);
+    await sleep(900); Music.start(.5); await narr(G.say.wound); await sleep(2600);
+  }
+
+  /* ================= 第四幕：十二盏灯（每层点一下，四张自己放完） ================= */
+  const mem = $('#memory'), frame = $('#mem-frame'), photo = $('#mem-photo'), mimg = $('#mem-img'), mcap = $('#mem-cap'), midx = $('#mem-idx'), mtip = $('#mem-tip'), dotsEl = $('#dots');
   dotsEl.innerHTML = all.map(() => '<i></i>').join('');
-  let busy = false;
-  async function openMemory(item, x, y, r) {
-    busy = true; hint(null); vib();
-    const idx = all.indexOf(item), ratio = G.ratio[item.id] || .75, maxW = Math.min(innerWidth * .8, 470), maxH = innerHeight * .55, h = Math.min(maxH, maxW / ratio), w = h * ratio;
-    frame.style.width = w + 'px'; frame.style.height = h + 'px';
-    mcap.innerHTML = chars(item.cap); midx.textContent = `${pad(idx + 1)} / ${pad(all.length)}`;
-    photo.style.backgroundImage = `url(${thumb(item.id)})`; mimg.classList.remove('ok'); mimg.onload = () => mimg.classList.add('ok'); mimg.src = big(item.id);
-    const fx = frame.offsetLeft + w / 2, fy = frame.offsetTop + h / 2;
-    const aim = (px, py, pr) => { frame.style.setProperty('--ox', (px - fx) + 'px'); frame.style.setProperty('--oy', (py - fy) + 'px'); frame.style.setProperty('--sc', Math.max(.05, pr * 2 / w)); };
+  let busy = false, idleHint = null, lastSeen = 0, tapRes = null, slideAt = 0;
+  mem.addEventListener('click', () => { if (tapRes && performance.now() - slideAt > 900) { const f = tapRes; tapRes = null; f(); } });
+  const sizeOf = item => { const ratio = G.ratio[item.id] || .75, maxW = Math.min(innerWidth * .8, 470), maxH = innerHeight * .55, h = Math.min(maxH, maxW / ratio); return { w: h * ratio, h }; };
+  function setSlide(item, k, n) {
+    const z = sizeOf(item); frame.style.width = z.w + 'px'; frame.style.height = z.h + 'px';
+    mcap.innerHTML = chars(item.cap); midx.textContent = n > 1 ? `${pad(k + 1)} / ${pad(n)}` : '';
+    photo.style.backgroundImage = `url(${thumb(item.id)})`; mimg.classList.remove('ok'); mimg.style.animation = 'none'; void mimg.offsetWidth; mimg.style.animation = '';
+    mimg.onload = () => mimg.classList.add('ok'); mimg.src = big(item.id); slideAt = performance.now();
+  }
+  async function playMemory(items, x, y, r, originId) {
+    const prevHint = curHint; busy = true; hint(null); vib();
+    const n = items.length; mtip.textContent = n > 1 ? '轻点可以翻到下一张' : '轻点一下，把它挂回树上';
+    setSlide(items[0], 0, n);
+    const z = sizeOf(items[0]), fx = innerWidth / 2, fy = frame.offsetTop + z.h / 2;
+    const aim = (px, py, pr) => { frame.style.setProperty('--ox', (px - fx) + 'px'); frame.style.setProperty('--oy', (py - (frame.offsetTop + frame.offsetHeight / 2)) + 'px'); frame.style.setProperty('--sc', Math.max(.05, pr * 2 / frame.offsetWidth)); };
     frame.style.transition = 'none'; aim(x, y, r); void frame.offsetWidth; frame.style.transition = '';
     mem.classList.add('on'); body.classList.add('veil'); mem.setAttribute('aria-hidden', 'false');
     Music.whoosh(true); Music.arp(['E5', 'G5', 'C6'], .12, .13); FX.spark(x, y, 22, 40);
     requestAnimationFrame(() => mem.classList.add('open'));
-    await sleep(1400 + Array.from(item.cap).length * 85);
-    mem.classList.add('ready');
-    await once(mem, 'click');
-    const p = Tree.ornPos(item.id) || { x, y, r }; aim(p.x, p.y, p.r);
+    for (let k = 0; k < n; k++) {
+      if (k > 0) { mem.classList.add('swap'); Music.tap(); await sleep(520); setSlide(items[k], k, n); mem.classList.remove('swap'); Music.note([N.E5, N.G5, N.A5, N.C6][k % 4] * 2, .1, 2); }
+      const dwell = (k === 0 ? 1500 : 700) + Array.from(items[k].cap).length * 45 + 2900;
+      setTimeout(() => mem.classList.add('ready'), 2200);
+      await Promise.race([sleep(n > 1 || k < n - 1 ? dwell : 9000), new Promise(res => { tapRes = res; })]); tapRes = null;
+    }
+    const p = Tree.ornPos(originId) || { x, y, r }; aim(p.x, p.y, p.r);
     mem.classList.add('closing'); mem.classList.remove('open', 'ready'); Music.whoosh(false);
     await sleep(1050);
     mem.classList.remove('on', 'closing'); body.classList.remove('veil'); mem.setAttribute('aria-hidden', 'true');
-    Tree.opened(item.id); FX.spark(p.x, p.y, 20, 40); Music.note(N.G5 * 2, .14, 2); Music.note(N.C5 * 2, .1, 2.4, .12);
-    dotsEl.children[idx].classList.add('lit'); busy = false;
+    items.forEach((it, i) => setTimeout(() => {
+      Tree.opened(it.id); const q = Tree.ornPos(it.id); if (q) FX.spark(q.x, q.y, 14, 40); Music.note([N.C5, N.E5, N.G5, N.C6][i % 4] * 2, .12, 2.2);
+      const di = all.indexOf(it); if (di >= 0) dotsEl.children[di].classList.add('lit');
+    }, i * 170));
+    lastSeen = Date.now(); busy = false; if (idleHint || prevHint) hint(idleHint || prevHint);
   }
+  const replay = (id, x, y, rad) => { const item = every.find(p => p.id === id); if (!busy && item) playMemory([item], x, y, rad, id); };
   async function ornRounds() {
     dotsEl.classList.add('on');
     for (let r = 0; r < G.rounds.length; r++) {
-      const list = G.rounds[r], seen = new Set();
+      const list = G.rounds[r];
       await narr(G.say.rounds[r]);
       Tree.addOrns(list, r); list.forEach((_, i) => setTimeout(() => Music.pop(), 150 + i * 280));
-      await sleep(900); hint(r === 0 ? '点一颗桂圆灯 · 左右拖动可以转动圣诞树' : '继续点亮桂圆灯');
-      await new Promise(res => Tree.on('orn', async (id, x, y, rad) => {
-        if (busy) return; const item = all.find(p => p.id === id); if (!item) return;
-        await openMemory(item, x, y, rad);          // 看过的灯也可以再点开
-        if (list.includes(item)) seen.add(id);
-        if (seen.size === list.length) res(); else hint('继续点亮桂圆灯');
-      }));
-      // 这一层点完：树更亮一层，极光更浓一层
-      Tree.level(r + 1); body.dataset.lv = r + 1; Music.gliss(8 + r * 3); const t = Tree.topPos(); FX.spark(t.x, t.y + 60 + (2 - r) * 90, 26, 44);
-      await sleep(1500);
+      await sleep(1100); idleHint = r === 0 ? '点亮任意一盏灯 · 左右拖动可以转动圣诞树' : '再点亮一盏'; hint(idleHint);
+      const t = await new Promise(res => Tree.on('orn', (id, x, y, rad) => { if (busy) return; const item = list.find(p => p.id === id); if (item) res({ item, x, y, rad }); else replay(id, x, y, rad); }));
+      Tree.on('orn', null); idleHint = null;
+      const i0 = list.indexOf(t.item), ordered = list.slice(i0).concat(list.slice(0, i0));
+      await playMemory(ordered, t.x, t.y, t.rad, t.item.id);
+      // 这一层看完：树更亮一层，极光更浓一层
+      Tree.level(r + 1); body.dataset.lv = r + 1; Music.gliss(8 + r * 3); const tp = Tree.topPos(); FX.spark(tp.x, tp.y + 60 + (2 - r) * 90, 26, 44);
+      await sleep(1700);
     }
-    Tree.on('orn', (id, x, y, rad) => { const item = all.find(p => p.id === id); if (!busy && item) openMemory(item, x, y, rad); });
+    Tree.on('orn', replay);
   }
 
-  /* ================= 第四幕：树顶的星 ================= */
+  /* ================= 第五幕：树顶的星 ================= */
   async function topAct() {
     dotsEl.classList.remove('on');
-    await narr(G.say.top); Tree.armTop(); hint('点一下树顶的星星');
-    const p = await new Promise(res => Tree.on('top', (x, y) => res({ x, y })));
+    const st = $('#hangstar'); let hx = innerWidth / 2, hy = innerHeight - Math.max(120, innerHeight * .17);
+    const put = (x, y, sc) => { st.style.transform = `translate(${x}px,${y}px) scale(${sc || 1})`; };
+    put(hx, hy); await narr(G.say.top); Tree.armTop(); st.classList.add('on'); Music.pop(); hint('把这颗星星，拖到树顶');
+    const p = await new Promise(res => {
+      let on = false;
+      Tree.on('top', (x, y) => res({ x, y }));     // 直接点树顶也可以
+      st.addEventListener('pointerdown', e => { on = true; st.classList.add('drag'); st.setPointerCapture(e.pointerId); Music.tap(); });
+      st.addEventListener('pointermove', e => { if (!on) return; put(e.clientX, e.clientY, 1.15); if (Math.random() < .5) FX.spark(e.clientX, e.clientY, 1, 44); });
+      const up = e => { if (!on) return; on = false; st.classList.remove('drag'); const t = Tree.topPos();
+        if (Math.hypot(e.clientX - t.x, e.clientY - t.y) < Math.max(70, innerWidth * .16)) { st.classList.add('snap'); put(t.x, t.y, .6); setTimeout(() => res(t), 420); } else { st.classList.add('back'); put(hx, hy); setTimeout(() => st.classList.remove('back'), 600); } };
+      st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+    });
+    Tree.on('top', null); st.classList.remove('on'); setTimeout(() => st.remove(), 800);
     hint(null); vib(40); Tree.lightTop(); Tree.level(4); body.dataset.lv = 3;
     flash(p.x, p.y); FX.burst(p.x, p.y, { hue: 44, n: 120, power: 6.5, shape: 'sphere' }); FX.spark(p.x, p.y, 40, 44);
     Music.arp(['C5', 'E5', 'G5', 'C6', 'E6', 'G6'], .11, .18); Music.boom();
@@ -166,13 +241,30 @@
     await sleep(5200);
   }
 
-  /* ================= 第五幕：树下的信 ================= */
+  /* ================= 星环：从星星里飞出来的照片（不用点，想看可以点开） ================= */
+  async function ringAct() {
+    await narr(G.say.ring);
+    Tree.addRing(G.ring); const t = Tree.topPos();
+    G.ring.forEach((_, i) => setTimeout(() => { Music.pop(); Music.chime(i); FX.spark(t.x, t.y, 8, 44); }, 250 + i * 640));
+    await sleep(G.ring.length * 640 + 1500);
+    idleHint = '想看哪一张，就点开它'; hint(idleHint); lastSeen = Date.now();
+    await new Promise(res => { const iv = setInterval(() => { if (!busy && Date.now() - lastSeen > 6500) { clearInterval(iv); res(); } }, 300); });
+    idleHint = null; hint(null);
+  }
+
+  /* ================= 第六幕：树下的信 ================= */
   async function letterAct() {
-    const seed = $('#seed'), wrap = $('#letter-wrap'), paper = $('#paper'), bodyEl = $('#letter');
+    const seed = $('#gift'), wrap = $('#letter-wrap'), paper = $('#paper'), bodyEl = $('#letter');
     bodyEl.innerHTML = G.letter.map(p => '<p>' + Array.from(p).map(ch => `<span class="ch">${ch}</span>`).join('') + '</p>').join('');
     $('#l-sign').textContent = G.sign; $('#l-date').textContent = G.dateText;
-    await narr(G.say.seed); seed.classList.add('on'); Music.pop(); hint('点开那封信');
-    await once(seed, 'click');
+    await narr(G.say.seed); seed.classList.add('on'); Music.pop(); hint('向下拉开丝带');
+    await new Promise(res => {
+      let y0 = null, done = false;
+      const fin = () => { if (done) return; done = true; seed.style.setProperty('--pull', 1); seed.classList.add('open'); Music.rustle(); Music.arp(['C5', 'E5', 'G5', 'C6'], .09, .14); const b = seed.getBoundingClientRect(); FX.spark(b.left + b.width / 2, b.top + b.height / 2, 30, 44); vib(30); setTimeout(res, 1100); };
+      seed.addEventListener('pointerdown', e => { y0 = e.clientY; seed.setPointerCapture(e.pointerId); });
+      seed.addEventListener('pointermove', e => { if (y0 == null || done) return; const p = Math.max(0, Math.min(1, (e.clientY - y0) / 80)); seed.style.setProperty('--pull', p); if (p >= 1) fin(); });
+      seed.addEventListener('pointerup', e => { if (y0 != null && Math.abs(e.clientY - y0) < 8) fin(); else if (!done) seed.style.setProperty('--pull', 0); y0 = null; });
+    });
     seed.classList.remove('on'); hint(null); narr(null); vib();
     wrap.classList.add('on'); wrap.setAttribute('aria-hidden', 'false'); body.classList.add('veil'); Music.rustle(); Music.arp(['G5', 'C6'], .14, .1);
     await sleep(1500);
@@ -191,7 +283,7 @@
     await sleep(1300);
   }
 
-  /* ================= 第六幕：平安果与愿望 ================= */
+  /* ================= 第七幕：平安果与愿望 ================= */
   async function appleAct() {
     const apple = $('#apple');
     body.classList.add('recede');
@@ -216,9 +308,27 @@
     await sleep(2400);
   }
 
+  /* ================= 第八幕：向上一划，放一场烟花 ================= */
+  async function fireAct() {
+    await narr(G.say.fire); hint('向上划一下');
+    const pt = await new Promise(res => { let s = null;
+      const d = e => { if (!e.target.closest('#music-btn')) s = { x: e.clientX, y: e.clientY }; };
+      const u = e => { if (!s) return; removeEventListener('pointerdown', d); removeEventListener('pointerup', u); res({ x: e.clientX, y: Math.min(e.clientY, s.y) }); };
+      addEventListener('pointerdown', d); addEventListener('pointerup', u); });
+    hint(null); vib(30); Music.whoosh(true);
+    FX.rocket(pt.x, innerHeight * .24, { hue: 44, n: 130, power: 6.6 });
+    setTimeout(() => { FX.rocket(innerWidth * .25, innerHeight * .3, { shape: 'heart', hue: 340 }); FX.rocket(innerWidth * .75, innerHeight * .28); }, 700);
+    setTimeout(() => FX.show(4200), 1300);
+    await sleep(4200);
+  }
+
   /* ================= 尾声：粒子文字 + 烟花 ================= */
   function finale() {
     body.classList.add('finale');
+    const cnt = $('#xmas-count'), tickC = () => { const n = new Date(), m = n.getMonth() + 1, d = n.getDate();
+      if (m === 12 && d === 24) { const l = Math.max(0, Math.floor((new Date(n.getFullYear(), 11, 25) - n) / 1000)); cnt.textContent = `Christmas arrives in ${pad(l / 3600 | 0)}:${pad(l / 60 % 60 | 0)}:${pad(l % 60)}`; }
+      else cnt.textContent = m === 12 && d === 25 ? "It's Christmas." : ''; };
+    tickC(); setInterval(tickC, 1000);
     narr(G.say.last).then(() => sleep(6000)).then(() => narr(null));
     const cv = $('#words'), c = cv.getContext('2d'), CY = .43;
     let W = 0, H = 0, D = 1, P = [], phrase = -1, nextAt = 0, mx = -999, my = -999;
@@ -316,11 +426,12 @@
   /* ---------- 剧本 ---------- */
   (async function () {
     await intro();
-    if (SKIP < 2) await starsAct(); else { Tree.showStars(); Tree.grow(); Music.start(.4); await sleep(800); }
-    if (SKIP < 3) await ornRounds(); else { G.rounds.forEach((l, r) => { Tree.addOrns(l, r); l.forEach(p => setTimeout(() => Tree.opened(p.id), 900)); }); Tree.level(4); body.dataset.lv = 3; await sleep(1200); }
-    if (SKIP < 4) await topAct(); else { Tree.lightTop(); }
-    if (SKIP < 5) await letterAct();
+    if (SKIP < 2) { await frostAct(); await starsAct(); await windAct(); } else { $('#frost').remove(); Tree.showStars(); Tree.grow(); Music.start(.4); await sleep(1600); }
+    if (SKIP < 3) await ornRounds(); else { Tree.on('orn', replay); G.rounds.forEach((l, r) => { Tree.addOrns(l, r); l.forEach(p => setTimeout(() => Tree.opened(p.id), 900)); }); Tree.level(3); body.dataset.lv = 3; await sleep(1200); }
+    if (SKIP < 4) await topAct(); else Tree.lightTop();
+    if (SKIP < 5) { await ringAct(); await letterAct(); } else Tree.addRing(G.ring);
     await appleAct();
+    await fireAct();
     finale();
   })();
 })();
